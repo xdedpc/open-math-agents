@@ -29,6 +29,9 @@ jobs:
         run: |
           lake update
           lake exe cache get
+      - name: Check the direct analytic argument
+        if: hashFiles('TangentBounds.lean') != ''
+        run: lake env lean TangentBounds.lean
       - name: Restore the compiled arithmetic input
         id: pi-cache
         uses: actions/cache/restore@v4
