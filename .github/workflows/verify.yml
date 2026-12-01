@@ -49,12 +49,13 @@ jobs:
       - name: Build the tangent proof
         if: hashFiles('TangentSeries.lean') != ''
         run: lake build TangentSeries
-      - name: Audit both theorems
+      - name: Audit the tail, absolute convergence and signed limit
         if: hashFiles('TangentSeries.lean') != ''
         run: |
           cat > Audit.lean <<'LEAN'
           import TangentSeries
           #print axioms TangentSeries.absolute_tail
+          #print axioms TangentSeries.absolute_summable
           #print axioms TangentSeries.partial_sums_converge
           LEAN
           set -o pipefail
@@ -63,7 +64,7 @@ jobs:
           import re
           from pathlib import Path
           report = Path("audit.txt").read_text()
-          for theorem in ("absolute_tail", "partial_sums_converge"):
+          for theorem in ("absolute_tail", "absolute_summable", "partial_sums_converge"):
               axioms = re.search(r"'TangentSeries\." + theorem + r"' depends on axioms: \[([^\]]*)\]", report, re.S)
               assert axioms is not None, report
               assert set(axioms[1].replace("\n", " ").replace(" ", "").split(",")) <= {"propext", "Classical.choice", "Quot.sound"}, report

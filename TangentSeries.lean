@@ -46,7 +46,7 @@ theorem partial_sums_converge :
   let f : ℕ → ℝ := fun n => Real.tan n / (n : ℝ)^2
   have h : Summable f := Summable.of_norm_bounded absolute_summable (by
     intro n
-    simp [f, Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg (n : ℝ))])
+    simp [f, Real.norm_eq_abs])
   refine ⟨∑' n, f n, ?_⟩
   have hlim := h.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
   have heq (N : ℕ) : ∑ n ∈ Finset.Icc 1 N, f n = ∑ n ∈ range (N+1), f n := by
