@@ -100,6 +100,7 @@ private lemma odd_gap {m n : ℕ} (hmn : m < n) :
   have h₂ := (abs_le.mp (error_abs_le_pi m)).2
   unfold error at h₁ h₂
   have hg : (m : ℝ) + 1 ≤ n := by exact_mod_cast hmn
+  have hp := Real.pi_gt_three
   by_contra! hbad
   nlinarith [mul_nonneg (sub_nonneg.mpr hbad.le) Real.pi_pos.le,
     mul_nonneg (sub_nonneg.mpr hg) (sub_nonneg.mpr Real.pi_gt_three.le)]
@@ -137,7 +138,8 @@ private lemma error_pair {c : ℝ} (hc : c ≤ 1) (har : ArithmeticInput c)
         (((2 : ℤ) * (n - m : ℕ) : ℤ) : ℝ) = -(error n - error m) := by
       unfold error
       push_cast
-      rw [Nat.cast_sub hm, Nat.cast_sub hmn.le] <;> ring
+      rw [Nat.cast_sub hm, Nat.cast_sub hmn.le]
+      ring
     rw [heq, abs_neg] at h
     have hs := scale_mono (Nat.cast_nonneg _) (odd_gap hmn)
     rw [scale_mul (by norm_num) (Nat.cast_nonneg _)] at hs
@@ -153,14 +155,15 @@ private lemma height_bounds {c : ℝ} (hc : 0 < c) (hc₁ : c ≤ 1)
   refine ⟨2 * Real.pi * scale 4 / c,
     div_pos (mul_pos (by positivity) (scale_pos (by norm_num))) hc, ?_, ?_⟩
   · intro n hn
+    have hnR : (0 : ℝ) < n := by exact_mod_cast hn
     have hs := error_single har n hn
     have hmul := mul_le_mul_of_nonneg_left hs (abs_nonneg (Real.tan n))
     have hp := mul_le_mul_of_nonneg_right (tan_mul_error n)
       (mul_nonneg (scale_pos (by norm_num : (0 : ℝ) < 4)).le
-        (scale_pos (by exact_mod_cast hn)).le)
+        (scale_pos hnR).le)
     field_simp [hc.ne']
     nlinarith [mul_nonneg Real.pi_pos.le (mul_nonneg
-      (scale_pos (by norm_num : (0 : ℝ) < 4)).le (scale_pos (by exact_mod_cast hn)).le)]
+      (scale_pos (by norm_num : (0 : ℝ) < 4)).le (scale_pos hnR).le)]
   · intro m n hmn
     let v := min |Real.tan m| |Real.tan n|
     have hv : 0 ≤ v := le_min (abs_nonneg _) (abs_nonneg _)
@@ -290,7 +293,7 @@ private lemma block_bound {c : ℝ} (hc : 0 < c) (hc₁ : c ≤ 1) (har : Arithm
   have hH : 0 ≤ H := tsum_nonneg (fun j => (hw j).le)
   refine ⟨D * scale 2 * (H + 1), mul_pos (mul_pos hD (scale_pos (by norm_num))) (by linarith), ?_⟩
   intro N hN
-  have hx := Nat.cast_pos.mpr (α := ℝ) hN
+  have hx : (0 : ℝ) < N := by exact_mod_cast hN
   have hroot := Real.sqrt_pos.2 hx
   have hsum := ranks_bound hN hD hsing hpair (Ico N (2*N)) (fun _ h => h)
   have hpartial := rank_summable.sum_le_tsum (range (Ico N (2*N)).card) (fun j _ => (hw j).le)
@@ -373,7 +376,7 @@ theorem tail_of_arithmetic {c : ℝ} (hc : 0 < c) (hc₁ : c ≤ 1) (har : Arith
         exact (by omega : N + M ≤ k + 1).trans (hs k)
       exact hp.trans (Nat.le_mul_of_pos_right _ hN)
     calc
-      _ = ∑ j ∈ Ico N (N + M), term j := by rw [Finset.sum_Ico_eq_sum_range]; simp [Nat.add_comm]
+      _ = ∑ j ∈ Ico N (N + M), term j := by rw [Finset.sum_Ico_eq_sum_range]; simp
       _ ≤ ∑ j ∈ Ico N (2^k*N), term j := Finset.sum_le_sum_of_subset_of_nonneg
         (fun x hx => mem_Ico.mpr ⟨(mem_Ico.mp hx).1, lt_of_lt_of_le (mem_Ico.mp hx).2 hbig⟩)
         (fun x _ _ => term_nonneg x)
