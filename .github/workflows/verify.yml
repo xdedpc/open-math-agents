@@ -20,14 +20,11 @@ jobs:
           path: arithmetic
       - name: Select the arithmetic library
         run: cp -R arithmetic/lean/OAI .
-      - name: Set up Lean
-        uses: leanprover/lean-action@v1
-        with:
-          auto-config: false
-          build: false
-          test: false
-          lint: false
-          use-mathlib-cache: false
+      - name: Install elan
+        run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/v4.1.2/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Resolve the pinned mathlib and download its cache
         run: |
           lake update
