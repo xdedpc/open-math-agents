@@ -1,0 +1,70 @@
+name: Verify tangent series
+on:
+  push:
+    branches: [tangent-series-independent]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the pinned arithmetic source
+        uses: actions/checkout@v4
+        with:
+          repository: openai/math
+          ref: 3344da59991ed94f9ba711217b29c1d760badfa6
+          sparse-checkout: lean/OAI/NumberTheory/PiExponent
+          path: arithmetic
+      - name: Select the arithmetic library
+        run: cp -R arithmetic/lean/OAI .
+      - name: Set up Lean
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+      - name: Resolve the pinned mathlib and download its cache
+        run: |
+          lake update
+          lake exe cache get
+      - name: Restore the compiled arithmetic input
+        id: pi-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: pi-3344da5-mathlib-d13f23b-lean-4.34.1-v1
+      - name: Compile the arithmetic input
+        run: lake build +OAI.NumberTheory.PiExponent.Main
+      - name: Cache the compiled arithmetic input
+        if: steps.pi-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: pi-3344da5-mathlib-d13f23b-lean-4.34.1-v1
+      - name: Build the tangent proof
+        if: hashFiles('TangentSeries.lean') != ''
+        run: lake build TangentSeries
+      - name: Audit both theorems
+        if: hashFiles('TangentSeries.lean') != ''
+        run: |
+          cat > Audit.lean <<'LEAN'
+          import TangentSeries
+          #print axioms TangentSeries.absolute_tail
+          #print axioms TangentSeries.partial_sums_converge
+          LEAN
+          set -o pipefail
+          lake env lean Audit.lean | tee audit.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          report = Path("audit.txt").read_text()
+          for theorem in ("absolute_tail", "partial_sums_converge"):
+              axioms = re.search(r"'TangentSeries\." + theorem + r"' depends on axioms: \[([^\]]*)\]", report, re.S)
+              assert axioms is not None, report
+              assert set(axioms[1].replace("\n", " ").replace(" ", "").split(",")) <= {"propext", "Classical.choice", "Quot.sound"}, report
+          PY
